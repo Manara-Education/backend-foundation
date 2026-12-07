@@ -13,7 +13,7 @@
 # a base that cannot change underneath a rebuild without a reviewed diff.
 # .github/dependabot.yml carries a `docker` ecosystem that proposes the bump —
 # a digest pin discovers nothing on its own, not even with --pull.
-FROM eclipse-temurin:25-jdk-alpine@sha256:c7c3d0bdf7f2bbc5a05a6712ed334d198360105634ea9adf76fca94f381b1e3f AS build
+FROM eclipse-temurin:25-jdk-alpine@sha256:22edbb1021420ae6e248519d1af07577742314d67d4c60fcbb2e285b7e47fa78 AS build
 
 # The wrapper's only-script distribution downloads and unpacks Maven itself.
 # Alpine's busybox provides wget but not unzip, so unzip is the one build-only
@@ -61,7 +61,7 @@ RUN set -eu; \
 # A JRE, not a JDK. The previous runtime stage shipped the full JDK — compiler,
 # javac, jlink, debugging tools — into production for no reason. Every one of
 # those is attack surface that the running application never uses.
-FROM eclipse-temurin:25-jre-alpine@sha256:e1898fd6a11fc965a994d8ace186fd3585aeb636cf8f05f47a723fcfee0b0918 AS runtime
+FROM eclipse-temurin:25-jre-alpine@sha256:69c2a26e9894016e274c880fa542956d005b3755f84db765145185e87405bd89 AS runtime
 
 # --- OS packages -----------------------------------------------------------
 # Every blocking finding against this image is an Alpine package, not anything
