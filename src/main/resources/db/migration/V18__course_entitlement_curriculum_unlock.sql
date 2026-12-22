@@ -1,0 +1,52 @@
+-- =============================================================================
+-- V18 — course_entitlements.curriculum_unlocked: open every module for one learner
+-- =============================================================================
+--
+-- One additive column. In a modular course each module opens only when the one
+-- before it is finished — its lessons complete and its exam, if any, passed. That
+-- strands learners whose history does not satisfy the sequence: students migrated
+-- with completed lessons but no exam attempts, or learners who finished a module
+-- before the instructor added an exam or a lesson to it.
+--
+-- When this is true for a learner's entitlement, every module of that course is
+-- open to them. Nothing else changes: their completed lessons, their progress and
+-- whether the course counts as completed are still computed from what they have
+-- actually done, a module exam still opens only once its module's lessons are
+-- complete, the final exam still opens only once the whole curriculum is
+-- finished, and an expired entitlement still opens nothing.
+--
+-- NOBODY IS UNLOCKED BY THIS MIGRATION. Every existing row, and every row
+-- inserted by an instance that does not know the column, is false. It is set
+-- afterwards, per learner per course, by an administrator in SQL. No endpoint
+-- sets it:
+--
+--   UPDATE course_entitlements ce
+--      SET curriculum_unlocked = true, updated_at = now()
+--     FROM students s JOIN users u ON u.id = s.user_id
+--    WHERE ce.student_id = s.id
+--      AND u.email = lower('learner@example.com')
+--      AND ce.course_id = 123;
+--
+-- Setting it back to false restores the normal sequence; nothing is lost either
+-- way, because the flag is read on every request and never written into progress.
+--
+-- WHY THIS IS SAFE ON A LARGE TABLE
+--
+--   A constant, non-volatile DEFAULT is recorded in the catalog by PostgreSQL 11
+--   and later; the table is not rewritten and existing rows are not touched. The
+--   statement needs only a brief ACCESS EXCLUSIVE lock.
+--
+-- DEPLOYMENT COMPATIBILITY
+--
+--   Additive only. The previous build never mentions the column and its inserts
+--   take the DEFAULT. The new build needs the column to pass ddl-auto=validate,
+--   so this migration runs first, as Flyway already guarantees.
+-- =============================================================================
+
+-- Give up after 5 seconds rather than wait for the lock. Every protected course read checks
+-- course_entitlements, so an ADD COLUMN queued behind a long transaction would queue every
+-- learner's request behind IT. Failing fast makes the deploy fail visibly and be retried.
+-- Flyway runs this file in a transaction, so LOCAL scopes the setting to it.
+SET LOCAL lock_timeout = '5s';
+
+ALTER TABLE course_entitlements ADD COLUMN curriculum_unlocked boolean NOT NULL DEFAULT false;

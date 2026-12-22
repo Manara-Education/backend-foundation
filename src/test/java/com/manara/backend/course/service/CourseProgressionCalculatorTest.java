@@ -226,6 +226,86 @@ class CourseProgressionCalculatorTest {
         assertThat(progression.stateOf(quiz(aggregate, 1L)).available()).isTrue();
     }
 
+    // --- curriculum unlocked for one learner ---------------------------------
+
+    @Test
+    void anUnlockedCurriculumOpensEveryModuleToALearnerWhoHasJustStarted() {
+        var aggregate = twoModulesEachWithAnExam();
+
+        var progression = calculator.compute(aggregate, Set.of(), NO_ATTEMPTS, true);
+
+        assertThat(progression.isModuleUnlocked(10L)).isTrue();
+        assertThat(progression.isModuleUnlocked(20L)).isTrue();
+        assertThat(progression.accessibleLessonIds()).containsExactlyInAnyOrder(1L, 2L, 3L, 4L);
+        assertThat(progression.stateOf(quiz(aggregate, 3L)).available()).isTrue();
+    }
+
+    @Test
+    void anUnlockedCurriculumOpensTheNextModuleBehindAnExamNeverTaken() {
+        // The migrated learner: every lesson of module one complete, its exam never attempted.
+        var aggregate = twoModulesEachWithAnExam();
+
+        var locked = calculator.compute(aggregate, Set.of(1L, 2L), NO_ATTEMPTS, false);
+        var unlocked = calculator.compute(aggregate, Set.of(1L, 2L), NO_ATTEMPTS, true);
+
+        assertThat(locked.isModuleUnlocked(20L)).isFalse();
+        assertThat(unlocked.isModuleUnlocked(20L)).isTrue();
+        assertThat(unlocked.nextLessonId()).isEqualTo(3L);
+        // Still theirs to take, and still not passed on their behalf.
+        assertThat(unlocked.stateOf(quiz(aggregate, 10L)).available()).isTrue();
+        assertThat(unlocked.stateOf(quiz(aggregate, 10L)).passed()).isFalse();
+    }
+
+    @Test
+    void anUnlockedCurriculumCountsNothingAsDone() {
+        var aggregate = twoModulesEachWithAnExam();
+
+        var progression = calculator.compute(aggregate, Set.of(1L), NO_ATTEMPTS, true);
+
+        assertThat(progression.completedLessonIds()).containsExactly(1L);
+        assertThat(progression.progress()).isEqualTo(25);
+        assertThat(progression.curriculumCompleted()).isFalse();
+        assertThat(progression.courseCompleted()).isFalse();
+    }
+
+    @Test
+    void anUnlockedCurriculumStillOpensAModuleExamOnlyOnItsOwnLessons() {
+        var aggregate = twoModulesEachWithAnExam();
+
+        var progression = calculator.compute(aggregate, Set.of(1L, 3L), NO_ATTEMPTS, true);
+
+        assertThat(progression.stateOf(quiz(aggregate, 10L)).available()).isFalse();
+        assertThat(progression.stateOf(quiz(aggregate, 20L)).available()).isFalse();
+    }
+
+    @Test
+    void anUnlockedCurriculumDoesNotCompleteACourseWithEveryLessonDoneButAnExamOutstanding() {
+        var aggregate = twoModulesEachWithAnExam();
+
+        var progression = calculator.compute(aggregate, Set.of(1L, 2L, 3L, 4L), attempts(200L, passed()), true);
+
+        assertThat(progression.progress()).isEqualTo(100);
+        assertThat(progression.curriculumCompleted()).isFalse();
+        assertThat(progression.courseCompleted()).isFalse();
+    }
+
+    @Test
+    void anUnlockedCurriculumLeavesTheFinalExamWaitingForTheWholeCurriculum() {
+        var aggregate = flatCourseWithFinalExam(2);
+
+        var progression = calculator.compute(aggregate, Set.of(1L), NO_ATTEMPTS, true);
+
+        assertThat(progression.stateOf(aggregate.finalQuiz()).available()).isFalse();
+    }
+
+    @Test
+    void theThreeArgumentFormIsTheOrdinarySequence() {
+        var aggregate = twoModulesEachWithAnExam();
+
+        assertThat(calculator.compute(aggregate, Set.of(1L, 2L), NO_ATTEMPTS))
+                .isEqualTo(calculator.compute(aggregate, Set.of(1L, 2L), NO_ATTEMPTS, false));
+    }
+
     // --- attempt history -----------------------------------------------------
 
     @Test
