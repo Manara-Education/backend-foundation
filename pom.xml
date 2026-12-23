@@ -5,7 +5,7 @@
 	<parent>
 		<groupId>org.springframework.boot</groupId>
 		<artifactId>spring-boot-starter-parent</artifactId>
-		<version>4.1.2</version>
+		<version>4.1.4</version>
 		<relativePath/> <!-- lookup parent from repository -->
 	</parent>
 	<groupId>com.manara</groupId>
@@ -15,61 +15,6 @@
 	<description>Edu Mobile Application Backend</description>
 	<properties>
 		<java.version>25</java.version>
-		<!--
-			Overrides the embedded Tomcat that spring-boot-starter-parent 4.1.1 pins
-			(11.0.24), which is affected by three advisories published 2026-08-26:
-
-			  CVE-2026-65905 / GHSA-9xv2-5v5q-p794  DIGEST authentication bypass
-			  CVE-2026-65182 / GHSA-gcx9-497g-6cp6  improper access control
-			  CVE-2026-68525 / GHSA-h3x4-894j-xpx5  FORM authentication bypass
-
-			All three are fixed in 11.0.25. This is a property override rather than a
-			parent upgrade because there is no Spring Boot release carrying the fix:
-			4.1.1 is the newest published version. `tomcat.version` is the property
-			spring-boot-dependencies itself uses for the whole tomcat-embed-* family,
-			so setting it moves core, el and websocket together and cannot leave them
-			at mismatched versions.
-
-			Two of the three concern Tomcat's own DIGEST and FORM authenticators,
-			which this application does not configure — authentication is Spring
-			Security's filter chain with server-side sessions. That lowers the
-			practical exposure but does not remove it: the vulnerable classes still
-			ship in the deployed artifact, CVE-2026-65182 is not authenticator-
-			specific, and the fix costs one line.
-
-			Raised to 11.0.30 on 2026-12-23 for CVE-2026-118028 (CRITICAL,
-			tomcat-embed-core 11.0.25, fixed in 11.0.29), which the Security Gate
-			blocked on. spring-boot-starter-parent 4.1.2 pins 11.0.27, still an affected
-			version, so the override stays.
-
-			REMOVE THIS once the Spring Boot parent pins 11.0.30 or later, so the
-			managed version is not silently held back by an override nobody rereads.
-		-->
-		<tomcat.version>11.0.30</tomcat.version>
-		<!--
-			Overrides the Jackson BOMs that spring-boot-starter-parent 4.1.1 pins
-			(2.21.5 and 3.1.5). Both lines are affected by HIGH advisories published
-			from 2026-10-01 in jackson-core and jackson-databind:
-
-			  CVE-2026-89425 / GHSA-7hhh-6rmp-j9qf  jackson-core      fixed in 2.21.7 / 3.1.7
-			  CVE-2026-89407                         jackson-core      fixed in 2.21.7 / 3.1.7
-			  CVE-2026-91777                         jackson-databind  fixed in 2.21.7 / 3.1.7
-			  CVE-2026-91776                         jackson-databind  fixed in 2.21.7 / 3.1.7
-			  CVE-2026-68497                         jackson-databind  fixed in 2.21.6 / 3.1.6
-
-			Both lines ship: Spring Boot 4 serialises with Jackson 3 (tools.jackson),
-			and Jackson 2 (com.fasterxml.jackson) is still on the classpath through
-			the annotations and libraries that use it. `jackson-2-bom.version` and
-			`jackson-bom.version` are the properties spring-boot-dependencies uses to
-			import each BOM, so every module of a line moves together.
-
-			A property override, not a parent upgrade: there is no Spring Boot 4.1.x
-			release carrying these versions (4.1.1 is the newest; 4.2.0 is a milestone).
-
-			REMOVE THIS once the Spring Boot parent pins 2.21.7 / 3.1.7 or later.
-		-->
-		<jackson-2-bom.version>2.21.7</jackson-2-bom.version>
-		<jackson-bom.version>3.1.7</jackson-bom.version>
 	</properties>
 	<dependencies>
 		<dependency>
