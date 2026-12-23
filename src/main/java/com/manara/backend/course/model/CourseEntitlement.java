@@ -83,6 +83,17 @@ public class CourseEntitlement {
     @Column(name = "expires_at")
     private LocalDateTime expiresAt;
 
+    /**
+     * Whether every module of the course is open to this learner, whatever they have finished.
+     *
+     * <p>An administrator's override for one learner, set in SQL — no endpoint writes it, and
+     * nothing in the product sets it on its own. It lifts the module sequence only: what the learner
+     * has completed, their progress, and whether the course counts as completed are untouched, and
+     * an expired entitlement still opens nothing. See {@code V18__course_entitlement_curriculum_unlock.sql}.
+     */
+    @Column(name = "curriculum_unlocked", nullable = false)
+    private boolean curriculumUnlocked;
+
     @Column(nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
