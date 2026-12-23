@@ -1,5 +1,6 @@
 package com.manara.backend.course.service;
 
+import com.manara.backend.course.model.CourseEntitlement;
 import com.manara.backend.course.model.CourseModule;
 import com.manara.backend.lesson.model.Lesson;
 import com.manara.backend.quiz.model.Quiz;
@@ -39,6 +40,12 @@ import java.util.Set;
  *       one, is passed.</li>
  * </ul>
  *
+ * <p>One per-learner exception, {@link CourseEntitlement#isCurriculumUnlocked()}: an administrator can
+ * open every module of a modular course for one learner without them finishing the ones before it.
+ * It removes the module sequence and nothing else — a module exam still waits for its own lessons,
+ * the final exam still waits for the whole curriculum, and "finished" and "completed" are worked
+ * out exactly as for everyone else, so opening a course never marks any of it done.
+ *
  * <p>Progress stays what it has always been — completed lessons over total lessons. Exams gate
  * what opens next; they do not move the bar the learner watches fill up.
  */
@@ -55,6 +62,18 @@ public class CourseProgressionCalculator {
     public CourseProgression compute(CourseAggregate aggregate,
                                      Set<Long> completedLessonIds,
                                      Map<Long, List<QuizAttempt>> attemptsByQuiz) {
+        return compute(aggregate, completedLessonIds, attemptsByQuiz, false);
+    }
+
+    /**
+     * @param curriculumUnlocked whether every module is open to this learner regardless of order —
+     *                           see {@link CourseEntitlement#isCurriculumUnlocked()}. It opens
+     *                           modules; it never counts a lesson or an exam as done.
+     */
+    public CourseProgression compute(CourseAggregate aggregate,
+                                     Set<Long> completedLessonIds,
+                                     Map<Long, List<QuizAttempt>> attemptsByQuiz,
+                                     boolean curriculumUnlocked) {
 
         Map<Long, LearnerQuizState> quizStates = new LinkedHashMap<>();
         Set<Long> unlockedModuleIds = new HashSet<>();
@@ -63,7 +82,7 @@ public class CourseProgressionCalculator {
         boolean curriculumCompleted = aggregate.modules().isEmpty()
                 ? computeFlat(aggregate, completedLessonIds, attemptsByQuiz, quizStates, accessibleLessonIds)
                 : computeModular(aggregate, completedLessonIds, attemptsByQuiz, quizStates,
-                        unlockedModuleIds, accessibleLessonIds);
+                        unlockedModuleIds, accessibleLessonIds, curriculumUnlocked);
 
         Quiz finalQuiz = aggregate.finalQuiz();
         boolean courseCompleted = curriculumCompleted;
@@ -105,20 +124,23 @@ public class CourseProgressionCalculator {
 
     /**
      * Modules run in order. Each is opened by the one before it being finished, which is what makes
-     * a module exam a gate rather than a formality: skipping it leaves the next module shut.
+     * a module exam a gate rather than a formality: skipping it leaves the next module shut —
+     * unless this learner has been given the whole curriculum, in which case every module is open
+     * but each is still only <em>finished</em> by its own lessons and exam.
      */
     private boolean computeModular(CourseAggregate aggregate,
                                    Set<Long> completedLessonIds,
                                    Map<Long, List<QuizAttempt>> attemptsByQuiz,
                                    Map<Long, LearnerQuizState> quizStates,
                                    Set<Long> unlockedModuleIds,
-                                   Set<Long> accessibleLessonIds) {
+                                   Set<Long> accessibleLessonIds,
+                                   boolean curriculumUnlocked) {
 
         boolean previousModuleFinished = true;
         boolean everyModuleFinished = true;
 
         for (CourseModule module : aggregate.modules()) {
-            boolean unlocked = previousModuleFinished;
+            boolean unlocked = curriculumUnlocked || previousModuleFinished;
             List<Lesson> moduleLessons = aggregate.lessonsOf(module);
 
             if (unlocked) {

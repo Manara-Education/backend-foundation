@@ -15,6 +15,13 @@ public interface CourseEntitlementRepository extends JpaRepository<CourseEntitle
 
     Optional<CourseEntitlement> findByCourseIdAndStudentId(Long courseId, Long studentId);
 
+    /**
+     * Whether an administrator has opened every module of this course to this learner. Read on
+     * its own rather than through the entity because every progression asks it, and it is the
+     * only field progression needs.
+     */
+    boolean existsByCourseIdAndStudentIdAndCurriculumUnlockedTrue(Long courseId, Long studentId);
+
     /** Whether any learner's standing access was granted against this plan. */
     boolean existsBySubscriptionPlanId(Long subscriptionPlanId);
 
