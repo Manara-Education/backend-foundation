@@ -37,10 +37,15 @@
 			ship in the deployed artifact, CVE-2026-65182 is not authenticator-
 			specific, and the fix costs one line.
 
-			REMOVE THIS once the Spring Boot parent pins 11.0.25 or later, so the
+			Raised to 11.0.30 on 2026-12-23 for CVE-2026-118028 (CRITICAL,
+			tomcat-embed-core 11.0.25, fixed in 11.0.29), which the Security Gate
+			blocked on. spring-boot-starter-parent 4.1.2 pins 11.0.27, still an affected
+			version, so the override stays.
+
+			REMOVE THIS once the Spring Boot parent pins 11.0.30 or later, so the
 			managed version is not silently held back by an override nobody rereads.
 		-->
-		<tomcat.version>11.0.25</tomcat.version>
+		<tomcat.version>11.0.30</tomcat.version>
 		<!--
 			Overrides the Jackson BOMs that spring-boot-starter-parent 4.1.1 pins
 			(2.21.5 and 3.1.5). Both lines are affected by HIGH advisories published
